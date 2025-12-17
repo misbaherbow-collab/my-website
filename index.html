@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dakhil Syllabus Tracker</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+:root{
+    --primary:#6c5ce7;
+    --success:#00b894;
+    --bg:#f5f6fa;
+    --card:#ffffff;
+    --text:#2d3436;
+    --gray:#dfe6e9;
+}
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Hind Siliguri',sans-serif;}
+body{background:var(--bg);padding:20px;color:var(--text);}
+
+header{text-align:center;margin-bottom:20px;}
+header h1{color:var(--primary);}
+
+.dashboard-card{
+    background:var(--card);
+    border-radius:15px;
+    padding:20px;
+    text-align:center;
+    margin-bottom:25px;
+}
+
+.progress-circle{
+    width:120px;
+    height:120px;
+    margin:15px auto;
+    border-radius:50%;
+    background:conic-gradient(var(--primary) 0%, var(--gray) 0%);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+}
+.progress-inner{
+    width:95px;height:95px;
+    background:#fff;
+    border-radius:50%;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+}
+.progress-inner strong{font-size:1.6rem;color:var(--primary);}
+
+.stats{
+    display:flex;
+    justify-content:space-around;
+}
+
+.subject-card{
+    background:var(--card);
+    border-radius:12px;
+    padding:15px;
+    margin-bottom:15px;
+    cursor:pointer;
+}
+.subject-header{
+    display:flex;
+    justify-content:space-between;
+}
+.progress-bg{
+    background:var(--gray);
+    height:8px;
+    border-radius:10px;
+    overflow:hidden;
+    margin-top:8px;
+}
+.progress-fill{
+    height:100%;
+    background:var(--success);
+}
+.chapter-list{
+    max-height:0;
+    overflow:hidden;
+    transition:.3s;
+}
+.subject-card.active .chapter-list{
+    max-height:1000px;
+    margin-top:10px;
+}
+.chapter{
+    display:flex;
+    gap:10px;
+    padding:6px 0;
+}
+.chapter.done span{
+    text-decoration:line-through;
+    color:#aaa;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>Dakhil Syllabus Tracker</h1>
+<p>স্মার্টভাবে পড়া শেষ করো</p>
+</header>
+
+<div class="dashboard-card">
+<h3>সামগ্রিক অগ্রগতি</h3>
+<div class="progress-circle" id="overallCircle">
+<div class="progress-inner">
+<strong id="overallPercent">0%</strong>
+<span>সম্পন্ন</span>
+</div>
+</div>
+<div class="stats">
+<div><strong id="doneCount">0</strong><br>সম্পন্ন</div>
+<div><strong id="totalCount">0</strong><br>মোট</div>
+</div>
+</div>
+
+<div id="app"></div>
+
+<script>
+const subjects=[
+"Arabic 1st","Arabic 2nd","Quran","Akayid","Hadith","Mantik",
+"Bangla 1st","Bangla 2nd","English 1st","English 2nd",
+"Islamic History","Mathematics"
+];
+
+const CHAPTERS=20;
+let data=JSON.parse(localStorage.getItem("dakhilTracker"))||[];
+
+if(data.length===0){
+data=subjects.map((s,i)=>({
+name:s,
+chapters:Array.from({length:CHAPTERS},(_,j)=>({
+name:`অধ্যায় ${j+1}`,
+done:false
+}))
+}));
+}
+
+const app=document.getElementById("app");
+
+function render(){
+app.innerHTML="";
+let done=0,total=0;
+
+data.forEach((sub,si)=>{
+let subDone=sub.chapters.filter(c=>c.done).length;
+let percent=Math.round((subDone/CHAPTERS)*100);
+
+done+=subDone;
+total+=CHAPTERS;
+
+let card=document.createElement("div");
+card.className="subject-card";
+card.onclick=()=>card.classList.toggle("active");
+
+card.innerHTML=`
+<div class="subject-header">
+<strong>${sub.name}</strong>
+<span>${percent}%</span>
+</div>
+<div class="progress-bg">
+<div class="progress-fill" style="width:${percent}%"></div>
+</div>
+<div class="chapter-list">
+${sub.chapters.map((c,ci)=>`
+<div class="chapter ${c.done?'done':''}">
+<input type="checkbox" ${c.done?'checked':''}
+onclick="toggle(${si},${ci})">
+<span>${c.name}</span>
+</div>`).join("")}
+</div>
+`;
+app.appendChild(card);
+});
+
+updateOverall(done,total);
+localStorage.setItem("dakhilTracker",JSON.stringify(data));
+}
+
+function toggle(s,c){
+data[s].chapters[c].done=!data[s].chapters[c].done;
+render();
+}
+
+function updateOverall(d,t){
+let p=Math.round((d/t)*100);
+document.getElementById("overallPercent").innerText=p+"%";
+document.getElementById("doneCount").innerText=d;
+document.getElementById("totalCount").innerText=t;
+document.getElementById("overallCircle").style.background=
+`conic-gradient(var(--primary) ${p}%, var(--gray) ${p}%)`;
+}
+
+render();
+</script>
+
+</body>
+</html>
